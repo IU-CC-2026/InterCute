@@ -1,1 +1,1 @@
-Runtime error at line 1, column 7: Unsupported binary operator 'and' for 'int' and 'bool'
+Runtime error at line 1, column 7: Logical operand should be bool

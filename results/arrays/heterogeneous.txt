@@ -1,6 +1,6 @@
-true
-1.5
-hello
-10
-b
 a
+b
+10
+hello
+1.5
+true
