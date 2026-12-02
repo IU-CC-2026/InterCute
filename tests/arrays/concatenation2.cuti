@@ -15,5 +15,3 @@ print merged
 [8, 4, 5]
 [1, 2, 3, 8, 9, 5]
 */
-
-// Order does not matter for arrays with keys

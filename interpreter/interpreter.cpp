@@ -85,14 +85,11 @@ std::string value_to_string(const Value& val) {
             std::string result = "[";
             auto array_data = std::get<std::shared_ptr<ArrayData>>(val.get_value());
 
-            int index = 1;
-            for (const auto& [key, value] : array_data->items) {
-                result += value_to_string(value);
+            for (int i = 0; i < array_data->items.size(); i++) {
+                result += value_to_string(array_data->items[i]);
 
-                if (index < array_data->items.size())
+                if (i < array_data->items.size() - 1)
                     result += ", ";
-
-                index++;
             }
 
             result += "]";
@@ -241,13 +238,11 @@ Value Interpreter::evaluate_binary(Value left, Value right, BinaryOperator op, S
             case BinaryOperator::ADD: {
                 auto merged = std::make_shared<ArrayData>();
 
-                int index = 1;
-
-                for (const auto& [key, value] : left_value->items) {
-                    merged->items.insert_or_assign(index++, value);
+                for (const auto& item : left_value->items) {
+                    merged->items.push_back(item);
                 }
-                for (const auto& [key, value] : right_value->items) {
-                    merged->items.insert_or_assign(index++, value);
+                for (const auto& item : right_value->items) {
+                    merged->items.push_back(item);
                 }
 
                 result = Value(merged);
@@ -455,7 +450,7 @@ void Interpreter::interpret_statement(Statement* statement) {
     } else if (auto* assignment = dynamic_cast<Assignment*>(statement)) {
         Value val = this->interpret_expression(assignment->expr);
 
-        auto target = this->interpret_reference(assignment->ref, true);
+        auto target = this->interpret_reference(assignment->ref);
 
         *target.value = val;
     } else if (auto* if_st = dynamic_cast<If*>(statement)) {
@@ -547,8 +542,8 @@ void Interpreter::interpret_statement(Statement* statement) {
         if (iterable.get_type() == VariableType::ARRAY) {
             auto array_data = std::get<std::shared_ptr<ArrayData>>(iterable.get_value());
 
-            for (const auto& [_, value] : array_data->items) {
-                values.push_back(value);
+            for (const auto& item : array_data->items) {
+                values.push_back(item);
             }
         } else if (iterable.get_type() == VariableType::TUPLE) {
             auto tuple_data = std::get<std::shared_ptr<TupleData>>(iterable.get_value());
@@ -675,7 +670,7 @@ Value Interpreter::interpret_expression(Expression* expression) {
 
         return this->evaluate_unary(operand, unary_expr->op, unary_expr->loc);
     } else if (auto* ref = dynamic_cast<Reference*>(expression)) {
-        auto resolved = this->interpret_reference(ref, false);
+        auto resolved = this->interpret_reference(ref);
         return *resolved.value;
     } else if (auto* is = dynamic_cast<Is*>(expression)) {
         auto resolved = this->interpret_reference(is->ref);
@@ -684,12 +679,10 @@ Value Interpreter::interpret_expression(Expression* expression) {
         return Value(ref_value.get_type() == is->type);
     } else if (auto* array = dynamic_cast<Array*>(expression)) {
         auto array_data = std::make_shared<ArrayData>();
-        int index = 1;
 
         for (Expression* expr : array->items) {
             Value item_value = this->interpret_expression(expr);
-            array_data->items.insert_or_assign(index, item_value);
-            index++;
+            array_data->items.push_back(item_value);
         }
 
         return Value(array_data);
@@ -733,7 +726,7 @@ Value Interpreter::interpret_expression(Expression* expression) {
 }
 
 
-ResolvedReference Interpreter::interpret_reference(Reference* reference, bool for_assignment) {
+ResolvedReference Interpreter::interpret_reference(Reference* reference) {
     if (reference == nullptr)
         throw RuntimeError("Null reference");
 
@@ -759,23 +752,11 @@ ResolvedReference Interpreter::interpret_reference(Reference* reference, bool fo
 
             int index = std::get<int>(index_val.get_value());
 
+            if (index < 1 || index > array_data->items.size()) {
+                throw RuntimeError(array_idx->index->loc.first_line, array_idx->index->loc.first_column, "Index not found: " + std::to_string(index));
+            } 
             
-            auto it = array_data->items.find(index);
-            if (it == array_data->items.end()) {
-                if (!for_assignment)
-                    throw RuntimeError(array_idx->index->loc.first_line, array_idx->index->loc.first_column, "Index not found: " + std::to_string(index));
-
-                if (i == reference->suffixes.size() - 1) {
-                    array_data->items.insert_or_assign(index, Value(std::monostate{}));
-                } else if (dynamic_cast<ArrayIndexSuffix*>(reference->suffixes[i + 1])) {
-                    array_data->items.insert_or_assign(index, Value(std::make_shared<ArrayData>()));
-                } else {
-                    throw RuntimeError(array_idx->index->loc.first_line, array_idx->index->loc.first_column, "Cannot infer type of missing array element");
-                }
-            }   
-            
-            it = array_data->items.find(index);
-            current = &it->second;
+            current = &array_data->items[index - 1];
             owner = std::move(base);
 
         } else if (auto* call = dynamic_cast<CallSuffix*>(suffix)) {

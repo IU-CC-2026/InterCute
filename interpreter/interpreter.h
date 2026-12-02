@@ -78,7 +78,7 @@ struct ResolvedReference {
 std::string value_to_string(const Value& val);
 
 struct ArrayData {
-    std::unordered_map<int, Value> items;
+    std::vector<Value> items;
 };
 
 struct TupleData {
@@ -110,7 +110,7 @@ private:
 
     void interpret_statement(Statement* statement);
     Value interpret_expression(Expression* expression);
-    ResolvedReference interpret_reference(Reference* reference, bool for_assignment = false);
+    ResolvedReference interpret_reference(Reference* reference);
 
     Value evaluate_binary(Value left, Value right, BinaryOperator op, SourceLocation loc);
     Value evaluate_unary(Value operand, UnaryOperator op, SourceLocation loc);

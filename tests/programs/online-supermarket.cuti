@@ -1,0 +1,167 @@
+// Online supermarket
+
+/* Price list:
+1. milk: 100
+2. coffee: 300
+3. sugar: 200
+4. banana: 50
+5. chocolate: 100
+*/
+
+// Price-list item format: [id, name, price]
+// Cart item format : [id, name, quantity, price]
+
+
+var available_items := [[1, "milk", 100], [2, "coffee", 300], [3, "sugar", 200], [4, "banana", 50], [5, "chocolate", 100]]
+
+
+// Create cart item
+var choose_items := func(item_ids)
+    is
+        var chosen_items := []
+
+        for item_id in item_ids loop
+            for item in available_items loop
+                if item[1] = item_id then
+                    chosen_items := chosen_items + [[item[1], item[2], 1, item[3]]]
+                end
+            end
+        end
+
+        return chosen_items
+    end
+
+
+// Add items to cart (duplicates are merged and quantities are summed)
+var add_items := func(cart, items)
+    is
+        var new_cart := cart
+        
+        for item in items loop
+            var found := false
+
+            for cart_item in new_cart loop
+                if item[1] = cart_item[1] then
+                    cart_item[3] := cart_item[3] + item[3]
+
+                    found := true
+                    exit
+                end
+            end
+
+            if not found then
+                new_cart := new_cart + [item]
+            end
+        end
+
+        return new_cart
+    end
+
+
+// Remove items from cart
+var remove_items := func(cart, item_ids)
+    is
+        var new_cart := []
+    
+        for cart_item in cart loop
+            var found := false
+            for item_id in item_ids loop
+                if cart_item[1] = item_id then
+                    found := true
+                    exit
+                end
+            end
+
+            if not found => new_cart := new_cart + [cart_item]
+        end
+
+        return new_cart
+    end
+
+
+// Calculate cart sum
+var calculate_cart_sum := func(cart)
+    is
+        var sum := 0
+        
+        for cart_item in cart loop
+            sum := sum + cart_item[3] * cart_item[4]
+        end
+
+        return sum
+    end
+
+
+// Calculate item count
+var calculate_item_count := func(cart)
+    is
+        var count := 0
+        
+        for cart_item in cart loop
+            count := count + cart_item[3]
+        end
+
+        return count
+    end
+
+
+// Create order
+var create_order := func(cart)
+    is
+        var total := calculate_cart_sum(cart)
+        var item_count := calculate_item_count(cart)
+
+        return {items := cart, total := total, item_count := item_count}
+    end
+
+
+// Merge orders
+var merge_orders := func(order1, order2)
+    is
+        var cart := []
+        cart := add_items(cart, order1.items)
+        cart := add_items(cart, order2.items)
+
+        var total := order1.total + order2.total
+        var item_count := order1.item_count + order2.item_count
+
+        return {items := cart, total := total, item_count := item_count}
+    end
+
+
+// End-to-end test
+
+print available_items
+
+// 4 = banana, 5 = chocolate
+var chosen_items := choose_items([4, 5])
+var cart := []
+cart := add_items(cart, chosen_items)
+
+// 2 = coffee, 1 = milk, 3 = sugar
+var chosen_items2 := choose_items([2, 1, 3])
+cart := add_items(cart, chosen_items2)
+
+// Remove 5 = chocolate, 4 = banana
+cart := remove_items(cart, [5, 4])
+
+// 2 = coffee (twice), 3 = sugar
+var chosen_items3 := choose_items([2, 2, 3])
+cart := add_items(cart, chosen_items3)
+
+// Remove 4 = banana, 5 = chocolate
+cart := remove_items(cart, [4, 5])
+
+var total_sum := calculate_cart_sum(cart)
+
+print cart
+print total_sum
+
+
+var order := create_order(cart)
+
+print order
+
+var doubled_order := merge_orders(order, order)
+
+print doubled_order

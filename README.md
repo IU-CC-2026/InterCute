@@ -1,10 +1,19 @@
 # InterCute
-InterCute (Interpreter for Cution PL) interpretes and runs programs written in Cution PL
+
+InterCute (Interpreter for Cution PL) is an interpreter for programs written in Cution PL.
 
 ## Build and run
 
-Build the project and print the AST for all programs in `tests`:
+Build the project and run the tests:
 
 ```bash
-bash run.sh
+bash run_tests.sh
+```
+
+To run a specific Cution PL program:
+
+```bash
+bash build.sh
+
+./cute_compiler tests/programs/online-supermarket.cuti
 ```
